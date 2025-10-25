@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="logo.png" type="image/png">
+    <link rel="apple-touch-icon" href="logo.png">
+    <meta name="theme-color" content="#74b9ff">
+    <meta name="description" content="Application météo en temps réel par Hector Mbakama">
+    <meta name="author" content="Hector Mbakama">
+    <title>Application Météo - Hector Mbakama</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1><i class="fas fa-cloud-sun"></i> Météo App</h1>
+            <p>Prévisions météorologiques en temps réel</p>
+        </header>
+
+        <div class="search-container">
+            <div class="search-box">
+                <input type="text" id="cityInput" placeholder="Entrez le nom d'une ville...">
+                <button id="searchBtn"><i class="fas fa-search"></i></button>
+            </div>
+            <button id="locationBtn" class="location-btn">
+                <i class="fas fa-location-arrow"></i> Ma position
+            </button>
+        </div>
+
+        <div class="weather-container" id="weatherContainer">
+            <div class="loading" id="loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Chargement des données météo...</p>
+            </div>
+
+            <div class="weather-card" id="weatherCard" style="display: none;">
+                <div class="current-weather">
+                    <div class="weather-info">
+                        <h2 id="cityName">Paris, France</h2>
+                        <p id="weatherDate">Aujourd'hui</p>
+                        <div class="temperature">
+                            <span id="currentTemp">22°</span>
+                            <div class="weather-icon">
+                                <i id="weatherIcon" class="fas fa-sun"></i>
+                            </div>
+                        </div>
+                        <p id="weatherDescription">Ensoleillé</p>
+                    </div>
+                </div>
+
+                <div class="weather-details">
+                    <div class="detail-item">
+                        <i class="fas fa-eye"></i>
+                        <span>Visibilité</span>
+                        <span id="visibility">10 km</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-tint"></i>
+                        <span>Humidité</span>
+                        <span id="humidity">65%</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-wind"></i>
+                        <span>Vent</span>
+                        <span id="windSpeed">15 km/h</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-thermometer-half"></i>
+                        <span>Ressenti</span>
+                        <span id="feelsLike">25°</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-compress-arrows-alt"></i>
+                        <span>Pression</span>
+                        <span id="pressure">1013 hPa</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-sun"></i>
+                        <span>UV Index</span>
+                        <span id="uvIndex">5</span>
+                    </div>
+                </div>
+
+                <div class="forecast-container">
+                    <h3>Prévisions sur 5 jours</h3>
+                    <div class="forecast-list" id="forecastList">
+                        <!-- Les prévisions seront ajoutées ici par JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="error-message" id="errorMessage" style="display: none;">
+                <i class="fas fa-exclamation-triangle"></i>
+                <h3>Oops ! Une erreur s'est produite</h3>
+                <p id="errorText">Ville non trouvée. Veuillez vérifier l'orthographe.</p>
+                <button id="retryBtn">Réessayer</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
