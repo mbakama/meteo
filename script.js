@@ -25,6 +25,15 @@ const pressure = document.getElementById('pressure');
 const uvIndex = document.getElementById('uvIndex');
 const forecastList = document.getElementById('forecastList');
 
+// Éléments des graphiques
+const chartTabs = document.querySelectorAll('.chart-tab');
+const temperatureChart = document.getElementById('temperatureChart');
+const humidityChart = document.getElementById('humidityChart');
+
+// Variables pour les graphiques Chart.js
+let tempChart = null;
+let humChart = null;
+
 // Event listeners
 searchBtn.addEventListener('click', handleSearch);
 cityInput.addEventListener('keypress', (e) => {
@@ -36,6 +45,14 @@ locationBtn.addEventListener('click', getCurrentLocation);
 retryBtn.addEventListener('click', () => {
     hideError();
     showLoading();
+});
+
+// Event listeners pour les onglets des graphiques
+chartTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+        const chartType = tab.dataset.chart;
+        switchChart(chartType);
+    });
 });
 
 // Initialisation
@@ -106,7 +123,7 @@ async function getCurrentLocation() {
 }
 
 async function fetchWeatherByCoordinates(lat, lon, cityName, country) {
-    const response = await fetch(`${WEATHER_URL}?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,pressure_msl,visibility&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7`);
+    const response = await fetch(`${WEATHER_URL}?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,pressure_msl,visibility&daily=weather_code,temperature_2m_max,temperature_2m_min&hourly=temperature_2m,relative_humidity_2m,pressure_msl&timezone=auto&forecast_days=7`);
 
     if (!response.ok) {
         throw new Error('Erreur lors de la récupération des données météo');
@@ -131,7 +148,13 @@ async function fetchWeatherByCoordinates(lat, lon, cityName, country) {
             temp_max: Math.round(data.daily.temperature_2m_max[index]),
             temp_min: Math.round(data.daily.temperature_2m_min[index]),
             weather_code: data.daily.weather_code[index]
-        }))
+        })),
+        hourly: {
+            time: data.hourly.time.slice(0, 24), // Prendre les 24 prochaines heures
+            temperature: data.hourly.temperature_2m.slice(0, 24),
+            humidity: data.hourly.relative_humidity_2m.slice(0, 24),
+            pressure: data.hourly.pressure_msl.slice(0, 24)
+        }
     };
 }
 
@@ -155,6 +178,9 @@ function displayWeatherData(data) {
 
     // Prévisions
     displayForecast(data.daily.slice(1, 6)); // Prendre les 5 prochains jours
+
+    // Graphiques
+    createCharts(data);
 
     showWeatherCard();
 }
@@ -268,4 +294,238 @@ function showError(message) {
 
 function hideError() {
     errorMessage.style.display = 'none';
+}
+// Fonctions pour les graphiques
+function createCharts(data) {
+    createTemperatureChart(data);
+    createHumidityChart(data);
+}
+
+function createTemperatureChart(data) {
+    const ctx = temperatureChart.getContext('2d');
+
+    // Détruire le graphique existant s'il existe
+    if (tempChart) {
+        tempChart.destroy();
+    }
+
+    // Préparer les données pour les 24 prochaines heures
+    const labels = data.hourly.time.map(time => {
+        const date = new Date(time);
+        return date.getHours() + 'h';
+    });
+
+    const temperatures = data.hourly.temperature.map(temp => Math.round(temp));
+
+    tempChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Température (°C)',
+                data: temperatures,
+                borderColor: '#e17055',
+                backgroundColor: 'rgba(225, 112, 85, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: '#e17055',
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleColor: '#ffffff',
+                    bodyColor: '#ffffff',
+                    borderColor: '#e17055',
+                    borderWidth: 1,
+                    callbacks: {
+                        label: function (context) {
+                            return `${context.parsed.y}°C`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.1)'
+                    },
+                    ticks: {
+                        callback: function (value) {
+                            return value + '°C';
+                        },
+                        color: '#6c757d'
+                    }
+                },
+                x: {
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.1)'
+                    },
+                    ticks: {
+                        color: '#6c757d'
+                    }
+                }
+            },
+            elements: {
+                point: {
+                    hoverBackgroundColor: '#d63031'
+                }
+            }
+        }
+    });
+}
+
+function createHumidityChart(data) {
+    const ctx = humidityChart.getContext('2d');
+
+    // Détruire le graphique existant s'il existe
+    if (humChart) {
+        humChart.destroy();
+    }
+
+    // Préparer les données pour les 24 prochaines heures
+    const labels = data.hourly.time.map(time => {
+        const date = new Date(time);
+        return date.getHours() + 'h';
+    });
+
+    const humidityData = data.hourly.humidity;
+    const pressureData = data.hourly.pressure.map(p => Math.round(p));
+
+    humChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Humidité (%)',
+                data: humidityData,
+                borderColor: '#74b9ff',
+                backgroundColor: 'rgba(116, 185, 255, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: '#74b9ff',
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                yAxisID: 'y'
+            }, {
+                label: 'Pression (hPa)',
+                data: pressureData,
+                borderColor: '#00b894',
+                backgroundColor: 'rgba(0, 184, 148, 0.1)',
+                borderWidth: 3,
+                fill: false,
+                tension: 0.4,
+                pointBackgroundColor: '#00b894',
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                yAxisID: 'y1'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 20,
+                        color: '#6c757d'
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleColor: '#ffffff',
+                    bodyColor: '#ffffff',
+                    borderColor: '#74b9ff',
+                    borderWidth: 1,
+                    callbacks: {
+                        label: function (context) {
+                            if (context.datasetIndex === 0) {
+                                return `Humidité: ${context.parsed.y}%`;
+                            } else {
+                                return `Pression: ${context.parsed.y} hPa`;
+                            }
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    min: 0,
+                    max: 100,
+                    grid: {
+                        color: 'rgba(116, 185, 255, 0.2)'
+                    },
+                    ticks: {
+                        callback: function (value) {
+                            return value + '%';
+                        },
+                        color: '#74b9ff'
+                    }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    grid: {
+                        drawOnChartArea: false,
+                        color: 'rgba(0, 184, 148, 0.2)'
+                    },
+                    ticks: {
+                        callback: function (value) {
+                            return value + ' hPa';
+                        },
+                        color: '#00b894'
+                    }
+                },
+                x: {
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.1)'
+                    },
+                    ticks: {
+                        color: '#6c757d'
+                    }
+                }
+            }
+        }
+    });
+}
+
+function switchChart(chartType) {
+    // Mettre à jour les onglets
+    chartTabs.forEach(tab => {
+        tab.classList.remove('active');
+    });
+    document.querySelector(`[data-chart="${chartType}"]`).classList.add('active');
+
+    // Afficher le bon graphique
+    document.querySelectorAll('.weather-chart').forEach(chart => {
+        chart.classList.remove('active');
+    });
+
+    if (chartType === 'temperature') {
+        temperatureChart.classList.add('active');
+    } else if (chartType === 'humidity') {
+        humidityChart.classList.add('active');
+    }
 }
